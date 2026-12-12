@@ -12,4 +12,5 @@ inicio=$(date +%s)
 mkdir -p dados/logs
 $PY pipeline.py 1 2>&1 | tee dados/logs/teste_nuvem.txt
 echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/teste_nuvem.txt
-find "$BASE/producao" -name "*.mp4" -newer "$BASE/automacao/requirements.txt" | head
+N=$(find "$BASE/producao" -name "video_final.mp4" -mmin -120 | tee /dev/stderr | wc -l)
+[ "$N" -gt 0 ] || { echo "NENHUM VIDEO GERADO"; exit 1; }
