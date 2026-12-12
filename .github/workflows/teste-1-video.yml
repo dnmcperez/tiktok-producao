@@ -2,6 +2,8 @@ name: Teste - 1 video na nuvem
 # Teste manual: gera 1 vídeo (para amanhã) com o código e o banco que o PC já manda ao Drive.
 # NÃO manda ao Buffer e NÃO mexe na pasta PRONTOS: o resultado vai para Drive/TikTok_corinthians/teste_nuvem.
 on:
+  push:
+    paths: ["nuvem/disparar_teste.txt"]
   workflow_dispatch:
     inputs:
       dia:
