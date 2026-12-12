@@ -1,0 +1,42 @@
+name: Teste - 1 video na nuvem
+# Teste manual: gera 1 vídeo (para amanhã) com o código e o banco que o PC já manda ao Drive.
+# NÃO manda ao Buffer e NÃO mexe na pasta PRONTOS: o resultado vai para Drive/TikTok_corinthians/teste_nuvem.
+on:
+  workflow_dispatch:
+    inputs:
+      dia:
+        description: "Dia de postagem (AAAA-MM-DD). Vazio = amanhã"
+        required: false
+concurrency: tiktok
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TZ: America/Sao_Paulo
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: "1"
+      BASE: /home/ubuntu/tiktok
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liberar disco (banco tem ~12 GB)
+        run: bash nuvem/liberar_disco.sh
+      - name: Instalar programas
+        run: bash nuvem/instalar.sh
+      - name: Configurar Drive e chaves
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone lsd gdrive:TikTok_corinthians
+      - name: Baixar código, dados e banco do Drive
+        run: bash nuvem/baixar.sh
+      - name: Gerar 1 vídeo
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DIA: ${{ inputs.dia }}
+        run: bash nuvem/gerar_teste.sh
+      - name: Mandar resultado ao Drive (teste_nuvem)
+        if: always()
+        run: bash nuvem/subir_teste.sh
