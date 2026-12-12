@@ -2,10 +2,12 @@
 set -e
 D=gdrive:TikTok_corinthians
 inicio=$(date +%s)
-R="--fast-list --checkers 32 --multi-thread-streams 8 --multi-thread-cutoff 32M --drive-acknowledge-abuse"
-rclone copy "$D/automacao" "$BASE/automacao" --transfers 32 $R
-rclone copy "$D/scripts" "$BASE/scripts" --transfers 16 $R
-rclone copy "$D/banco" "$BASE/banco" --transfers 16 $R
+R="--fast-list --checkers 32 --multi-thread-streams 8 --multi-thread-cutoff 32M --drive-acknowledge-abuse --drive-pacer-min-sleep 10ms --drive-pacer-burst 200"
+t(){ local a=$(date +%s); "$@"; echo "  $(( $(date +%s)-a )) s: $3"; }
+t rclone copy "$D/raiz" "$BASE" --transfers 32 $R
+t rclone copy "$D/automacao" "$BASE/automacao" --transfers 64 $R
+t rclone copy "$D/scripts" "$BASE/scripts" --transfers 32 $R
+t rclone copy "$D/banco" "$BASE/banco" --transfers 16 $R
 echo "download: $(( $(date +%s) - inicio )) s"; du -sh "$BASE/automacao" "$BASE/banco"
 python3 -m venv "$BASE/venv"
 "$BASE/venv/bin/pip" install -q --upgrade pip
