@@ -13,7 +13,7 @@ concurrency: tiktok
 jobs:
   video:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       TZ: America/Sao_Paulo
       PYTHONIOENCODING: utf-8
