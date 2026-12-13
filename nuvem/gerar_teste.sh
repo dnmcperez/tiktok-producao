@@ -17,6 +17,15 @@ if 'CLAUDE_CODE_OAUTH_TOKEN' not in s and a in s:
     open(p,'w',encoding='utf-8').write(s); print("login do Claude: ajustado")
 else: print("login do Claude: ok")
 PY
+# garante a correção de 12/12 do final da narração (caso o narracao.py do Drive ainda seja o antigo)
+$PY - <<'PY'
+p='narracao.py'; s=open(p,encoding='utf-8').read()
+a='    if i > inicio_busca and not quieto[-1]:\n'
+if a in s:
+    s=s.replace(a,'    if i > inicio_busca and not quieto[-1] and (len(rms) - 1 - i) * 0.05 <= 0.3:\n',1)
+    open(p,'w',encoding='utf-8').write(s); print("final da narracao: ajustado")
+else: print("final da narracao: ok")
+PY
 inicio=$(date +%s)
 mkdir -p dados/logs
 # repositório público: o registro detalhado (roteiro, pautas) vai só para o Drive; aqui só as etapas
