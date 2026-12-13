@@ -1,6 +1,8 @@
 #!/bin/bash
 # Remonta um vídeo de teste já feito, com o MESMO áudio (voz separada da música) e o código atual do Drive.
 set -e
+OUT="gdrive:TikTok_corinthians/teste_nuvem/remontagem_$(date +%Y-%m-%d_%H%M)"
+trap 'rclone copy /tmp/remontar_log.txt "$OUT" 2>/dev/null; rclone copy /tmp/demucs_log.txt "$OUT" 2>/dev/null' EXIT
 SRC=$(head -1 nuvem/remontar.txt)            # pasta dentro de teste_nuvem
 NOME=$(basename "$SRC"); DIA=$(basename "$(dirname "$SRC")")
 DEST="$BASE/producao/$DIA/$NOME"; PY=$BASE/venv/bin/python
@@ -10,7 +12,7 @@ echo "pasta baixada"
 ffmpeg -hide_banner -loglevel error -y -i "$DEST/video_final.mp4" -vn -ac 2 -ar 44100 /tmp/aud.wav
 $BASE/venv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 $BASE/venv/bin/pip install -q demucs soundfile
-a=$(date +%s); $BASE/venv/bin/demucs --two-stems=vocals -n htdemucs_ft -o /tmp/sep /tmp/aud.wav >/dev/null 2>&1
+a=$(date +%s); $BASE/venv/bin/demucs --two-stems=vocals -n htdemucs_ft -o /tmp/sep /tmp/aud.wav > /tmp/demucs_log.txt 2>&1
 echo "voz separada em $(( $(date +%s)-a )) s"
 ffmpeg -hide_banner -loglevel error -y -i /tmp/sep/htdemucs_ft/aud/vocals.wav -ac 1 -ar 24000 -c:a pcm_s16le "$DEST/narracao.wav"
 mv "$DEST/video_final.mp4" /tmp/video_antigo.mp4
@@ -38,6 +40,5 @@ print("contrato com", len(linhas), "linhas")
 PY
 a=$(date +%s); $PY -c "import edicao,sys; edicao.remontar(sys.argv[1], [])" "$DEST" > /tmp/remontar_log.txt 2>&1 || { tail -5 /tmp/remontar_log.txt | cut -c1-120; exit 1; }
 echo "remontado em $(( $(date +%s)-a )) s"
-OUT="gdrive:TikTok_corinthians/teste_nuvem/remontagem_$(date +%Y-%m-%d_%H%M)"
 rclone copy "$DEST/video_final.mp4" "$OUT" && rclone copy /tmp/remontar_log.txt "$OUT" && rclone copyto "$DEST/narracao.wav" "$OUT/narracao_voz.wav"
 echo "enviado ao Drive (teste_nuvem/remontagem_...)"
