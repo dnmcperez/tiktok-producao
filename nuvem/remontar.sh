@@ -10,10 +10,12 @@ echo "pasta baixada"
 ffmpeg -hide_banner -loglevel error -y -i "$DEST/video_final.mp4" -vn -ac 2 -ar 44100 /tmp/aud.wav
 $BASE/venv/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 $BASE/venv/bin/pip install -q demucs soundfile
-a=$(date +%s); $BASE/venv/bin/demucs --two-stems=vocals -n htdemucs -o /tmp/sep /tmp/aud.wav >/dev/null 2>&1
+a=$(date +%s); $BASE/venv/bin/demucs --two-stems=vocals -n htdemucs_ft -o /tmp/sep /tmp/aud.wav >/dev/null 2>&1
 echo "voz separada em $(( $(date +%s)-a )) s"
-ffmpeg -hide_banner -loglevel error -y -i /tmp/sep/htdemucs/aud/vocals.wav -ac 1 -ar 24000 -c:a pcm_s16le "$DEST/narracao.wav"
+ffmpeg -hide_banner -loglevel error -y -i /tmp/sep/htdemucs_ft/aud/vocals.wav -ac 1 -ar 24000 -c:a pcm_s16le "$DEST/narracao.wav"
 mv "$DEST/video_final.mp4" /tmp/video_antigo.mp4
+# linha 2 = do_zero: escolhe as cenas de novo (momentos das imagens recalculados)
+[ "$(sed -n 2p nuvem/remontar.txt)" = "do_zero" ] && rm -f "$DEST/cortes.json" "$DEST/cenas_recusadas.json"
 cd "$BASE/automacao"
 $PY - "$DEST" <<'PY'
 import json, sys, pathlib, urllib.request
