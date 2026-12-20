@@ -3,6 +3,7 @@
 # O PC reserva o mesmo horário (arquivo "publicado DD-MM HHhMM - RESERVADO..." em JA PUBLICADOS) para não duplicar.
 cd "$BASE/automacao"
 PY=$BASE/venv/bin/python
+[ -f "$GITHUB_WORKSPACE/nuvem/disparar_horario.txt" ] || { echo "sem pedido de horario"; exit 1; }
 DIA=$(sed -n 's/^dia=//p' "$GITHUB_WORKSPACE/nuvem/disparar_horario.txt")
 HORA=$(sed -n 's/^hora=//p' "$GITHUB_WORKSPACE/nuvem/disparar_horario.txt")
 export PRODUZIR_PARA=$DIA HORA_ALVO=$HORA

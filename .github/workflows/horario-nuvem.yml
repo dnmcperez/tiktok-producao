@@ -8,6 +8,7 @@ on:
 concurrency: tiktok
 jobs:
   video:
+    if: hashFiles('nuvem/disparar_horario.txt') != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
