@@ -1,0 +1,46 @@
+#!/bin/bash
+# Produção diária da nuvem (dono, 20/12): faz os vídeos dos horários de config "horarios_nuvem" (hoje 12h e 15h) para HOJE.
+# O comum.py, no servidor, deixa só esses horários; o PC faz os outros. O Buffer entra no passo seguinte.
+cd "$BASE/automacao"
+PY=$BASE/venv/bin/python
+export PRODUZIR_PARA=$(date +%F)
+echo "dia de postagem: $PRODUZIR_PARA"
+$PY - <<'PY'
+import json; p='config.json'; c=json.load(open(p,encoding='utf-8')); c.setdefault('buffer',{})['ativo']=False
+json.dump(c,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2)
+print("horarios da nuvem:", ", ".join(c.get("horarios_nuvem") or []) or "NENHUM")
+PY
+# pautas do PC vêm sem vídeo: reprovadas não são retomadas aqui; as aprovadas entram na trava de assunto repetido
+rm -rf "$BASE"/producao/*/REVISAR_* 2>/dev/null
+$PY - <<'PY'
+import json, os
+from pathlib import Path
+n = 0
+for q in Path(os.environ['BASE'], 'producao').glob('*/*/qualidade.json'):
+    p = q.parent
+    try: st = json.loads(q.read_text(encoding='utf-8')).get('status')
+    except Exception: continue
+    if st in ('OK', 'ATENCAO') and (p / 'publicar.txt').exists() and not (p / 'video_final.mp4').exists() and not (p / 'feito_fora.json').exists():
+        (p / 'feito_fora.json').write_text('{"onde": "pc"}', encoding='utf-8'); n += 1
+print(f"videos do PC na trava de assunto: {n}")
+PY
+inicio=$(date +%s)
+mkdir -p dados/logs
+$PY -u pipeline.py > dados/logs/nuvem_dia.txt 2>&1 &
+PID=$!
+ultima=""
+etapa(){ awk '
+ /tentativa|conserto/ {e="roteiro"} /copywriter/ {e="titulo/gancho"} /checagem de fatos/ {e="checagem de fatos"}
+ />> voz/ {e="voz"} />> edi/ {e="edicao"} />> controle/ {e="controle de qualidade"} /trocado/ {e="troca de cena"}
+ /^===/ {e="nova pauta"} /PRONTO|REPROVADO/ {e="fim de um video"} /Traceback/ {e="ERRO"} /Not logged in|OAuth/ {e="ERRO login Claude"}
+ END{print e}' dados/logs/nuvem_dia.txt; }
+while kill -0 $PID 2>/dev/null; do
+  e=$(etapa); if [ "$e" != "$ultima" ]; then echo "$(( ($(date +%s)-inicio)/60 )) min: $e"; ultima="$e"; fi; sleep 20
+done
+echo "$(( ($(date +%s)-inicio)/60 )) min: $(etapa)"
+echo "contagem: voz $(grep -c '>> voz' dados/logs/nuvem_dia.txt) | edicao $(grep -c '>> edi' dados/logs/nuvem_dia.txt) | prontos $(grep -c 'PRONTO' dados/logs/nuvem_dia.txt)"
+echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/nuvem_dia.txt
+$PY -u prontos.py >> dados/logs/nuvem_dia.txt 2>&1
+N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $(date +%d-%m) *.mp4" | wc -l)
+echo "videos de hoje em PRONTOS: $N"
+[ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; exit 1; }
