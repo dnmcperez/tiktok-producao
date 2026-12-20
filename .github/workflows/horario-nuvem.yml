@@ -8,7 +8,6 @@ on:
 concurrency: tiktok
 jobs:
   video:
-    if: hashFiles('nuvem/disparar_horario.txt') != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -18,6 +17,8 @@ jobs:
       BASE: /home/ubuntu/tiktok
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir pedido de horario
+        run: test -f nuvem/disparar_horario.txt
       - name: Liberar disco (banco tem ~12 GB)
         run: bash nuvem/liberar_disco.sh
       - name: Instalar programas
@@ -40,5 +41,5 @@ jobs:
           BUFFER_TOKEN: ${{ secrets.BUFFER_TOKEN }}
         run: bash nuvem/buffer_horario.sh
       - name: Mandar resultado ao Drive (teste_nuvem)
-        if: always()
+        if: always() && hashFiles('nuvem/disparar_horario.txt') != ''
         run: bash nuvem/subir_horario.sh
