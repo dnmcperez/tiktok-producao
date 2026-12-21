@@ -52,4 +52,4 @@ echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/nuvem_horario
 $PY -u prontos.py >> dados/logs/nuvem_horario.txt 2>&1
 N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $(date -d "$DIA" +%d-%m) *.mp4" | wc -l)
 echo "videos em PRONTOS para o dia pedido: $N"
-[ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; exit 1; }
+[ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; $PY "$GITHUB_WORKSPACE/nuvem/diagnostico.py" dados/logs/nuvem_horario.txt 45; exit 1; }
