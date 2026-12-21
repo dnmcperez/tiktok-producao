@@ -1,5 +1,6 @@
 #!/bin/bash
 D=gdrive:TikTok_corinthians/teste_nuvem/horario_$(date +%F_%H%M)
+rclone copy "$BASE/automacao/dados/logs/nuvem_horario.txt" "$D" 2>/dev/null  # registro completo (antes não subia)
 cp "$BASE/automacao/dados/logs/nuvem_horario.txt" "$BASE/automacao/dados/buffer_enviados.json" "$BASE/producao/" 2>/dev/null
 [ -d "$BASE/producao/$(date +%F)" ] && rclone copy "$BASE/producao/$(date +%F)" "$D/$(date +%F)" --include "*.mp4" --include "*.json" --include "*.txt"
 rclone copy "$BASE/PRONTOS PARA PUBLICAR" "$D/PRONTOS" --include "*.mp4" --include "*.txt" --max-age 6h
