@@ -11,3 +11,18 @@ if velho in s:
     p.write_text(s.replace(velho, novo), encoding="utf-8"); print("auditoria: item do P&B atualizado (decisao de 21/12)")
 else:
     print("auditoria: item do P&B ja atualizado" if novo in s else "auditoria: item do P&B nao encontrado")
+
+# 21/12 manhã: edicao.bloqueadas_por_uso não devolvia `limite` e a edição quebrava (NameError) na nuvem.
+# Corrigido no PC; até o Drive receber o edicao.py novo, a nuvem aplica a mesma troca. Idempotente.
+e = Path(sys.argv[1]) / "automacao" / "edicao.py"
+s = e.read_text(encoding="utf-8")
+trocas = [("            return bloqueadas\n", "            return bloqueadas, limite\n"),
+          ("    bloqueadas = bloqueadas_por_uso(usadas, idx)\n", "    bloqueadas, limite = bloqueadas_por_uso(usadas, idx)\n"),
+          ("    bloqueadas = bloqueadas_por_uso(usadas, idx, fora)", "    bloqueadas, limite = bloqueadas_por_uso(usadas, idx, fora)")]
+n = 0
+for a, b in trocas:
+    if a in s:
+        s = s.replace(a, b); n += 1
+if n:
+    e.write_text(s, encoding="utf-8")
+print(f"edicao: correcao do limite aplicada ({n} trocas)" if n else "edicao: correcao do limite ja presente")
