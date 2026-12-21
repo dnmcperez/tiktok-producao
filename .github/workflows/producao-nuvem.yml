@@ -3,7 +3,10 @@ name: Producao diaria na nuvem
 # e agenda no Buffer. O PC faz os outros horários. Código, dados e banco vêm do Drive (o PC manda em cada rodada).
 on:
   schedule:
+    # o GitHub às vezes não dispara o agendado (21/12 não rodou): 2 reservas; cada rodada pula se os vídeos de hoje já existem
     - cron: "20 8 * * *"
+    - cron: "55 8 * * *"
+    - cron: "40 9 * * *"
   workflow_dispatch:
 concurrency: tiktok
 jobs:
@@ -27,17 +30,27 @@ jobs:
         run: |
           mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
           rclone lsd gdrive:TikTok_corinthians >/dev/null && echo "Drive ok"
+      - name: Conferir se os vídeos de hoje já foram feitos
+        id: ver
+        run: |
+          META=$(rclone cat gdrive:TikTok_corinthians/automacao/config.json | python3 -c 'import json,sys; print(len(json.load(sys.stdin).get("horarios_nuvem") or []))')
+          FEITOS=$(rclone lsf "gdrive:TikTok_corinthians/nuvem_feitos/$(date +%F)" --dirs-only 2>/dev/null | wc -l)
+          echo "feitos hoje: $FEITOS de $META"
+          if [ "$FEITOS" -ge "$META" ]; then echo "pular=1" >> "$GITHUB_OUTPUT"; echo "nada a fazer"; fi
       - name: Baixar código, dados e banco do Drive
+        if: steps.ver.outputs.pular != '1'
         run: bash nuvem/baixar.sh
       - name: Gerar os vídeos de hoje
+        if: steps.ver.outputs.pular != '1'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: bash nuvem/gerar_dia.sh
       - name: Agendar no Buffer
+        if: steps.ver.outputs.pular != '1'
         env:
           BUFFER_TOKEN: ${{ secrets.BUFFER_TOKEN }}
         run: bash nuvem/buffer_dia.sh
       - name: Mandar resultado ao Drive
-        if: always()
+        if: always() && steps.ver.outputs.pular != '1'
         run: bash nuvem/subir_dia.sh
