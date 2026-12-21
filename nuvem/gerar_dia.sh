@@ -20,7 +20,7 @@ for q in Path(os.environ['BASE'], 'producao').glob('*/*/qualidade.json'):
     p = q.parent
     try: st = json.loads(q.read_text(encoding='utf-8')).get('status')
     except Exception: continue
-    if st in ('OK', 'ATENCAO') and (p / 'publicar.txt').exists() and not (p / 'video_final.mp4').exists() and not (p / 'feito_fora.json').exists():
+    if st in ('OK', 'ATENCAO') and not (p / 'video_final.mp4').exists() and not (p / 'feito_fora.json').exists():
         (p / 'feito_fora.json').write_text('{"onde": "pc"}', encoding='utf-8'); n += 1
 print(f"videos do PC na trava de assunto: {n}")
 PY
