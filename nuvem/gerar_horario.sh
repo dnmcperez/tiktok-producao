@@ -17,6 +17,8 @@ json.dump(c,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2)
 PY
 # pautas do PC vêm sem vídeo: reprovadas não são retomadas; as aprovadas entram na trava de assunto repetido
 rm -rf "$BASE"/producao/*/REVISAR_* 2>/dev/null
+# vídeos que a própria nuvem já fez (com feito_fora.json) também entram na trava de assunto repetido
+rclone copy gdrive:TikTok_corinthians/nuvem_feitos "$BASE/producao" --include "*.json" --include "*.txt" 2>/dev/null
 $PY - <<'PY'
 import json, os
 from pathlib import Path

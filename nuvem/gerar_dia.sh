@@ -12,6 +12,8 @@ print("horarios da nuvem:", ", ".join(c.get("horarios_nuvem") or []) or "NENHUM"
 PY
 # pautas do PC vêm sem vídeo: reprovadas não são retomadas aqui; as aprovadas entram na trava de assunto repetido
 rm -rf "$BASE"/producao/*/REVISAR_* 2>/dev/null
+# vídeos que a própria nuvem já fez (com feito_fora.json) também entram na trava de assunto repetido
+rclone copy gdrive:TikTok_corinthians/nuvem_feitos "$BASE/producao" --include "*.json" --include "*.txt" 2>/dev/null
 $PY - <<'PY'
 import json, os
 from pathlib import Path
