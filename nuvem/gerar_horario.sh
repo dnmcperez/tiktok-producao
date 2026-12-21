@@ -16,6 +16,7 @@ c['horarios_nuvem']=os.environ['HORAS'].split(','); c['horarios_nuvem_desde']=''
 json.dump(c,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2)
 PY
 # pautas do PC vêm sem vídeo: reprovadas não são retomadas; as aprovadas entram na trava de assunto repetido
+$PY "$GITHUB_WORKSPACE/nuvem/ajustar_auditoria.py" "$BASE"
 rm -rf "$BASE"/producao/*/REVISAR_* 2>/dev/null
 # vídeos que a própria nuvem já fez (com feito_fora.json) também entram na trava de assunto repetido
 rclone copy gdrive:TikTok_corinthians/nuvem_feitos "$BASE/producao" --include "*.json" --include "*.txt" 2>/dev/null
@@ -46,6 +47,7 @@ while kill -0 $PID 2>/dev/null; do
 done
 echo "$(( ($(date +%s)-inicio)/60 )) min: $(etapa)"
 echo "contagem: voz $(grep -c '>> voz' dados/logs/nuvem_horario.txt) | edicao $(grep -c '>> edi' dados/logs/nuvem_horario.txt) | prontos $(grep -c 'PRONTO' dados/logs/nuvem_horario.txt)"
+grep -a "conferência das regras falhou" dados/logs/nuvem_*.txt 2>/dev/null | head -2
 echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/nuvem_horario.txt
 $PY -u prontos.py >> dados/logs/nuvem_horario.txt 2>&1
 N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $(date -d "$DIA" +%d-%m) *.mp4" | wc -l)
