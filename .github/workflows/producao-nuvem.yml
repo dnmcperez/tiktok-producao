@@ -8,6 +8,10 @@ on:
     - cron: "55 8 * * *"
     - cron: "40 9 * * *"
   workflow_dispatch:
+  # disparo confiável (21/12: o agendado do GitHub chegou 9 h atrasado): uma tarefa diária grava a data em nuvem/disparar_dia.txt
+  push:
+    branches: [main]
+    paths: [nuvem/disparar_dia.txt]
 concurrency: tiktok
 jobs:
   videos:
