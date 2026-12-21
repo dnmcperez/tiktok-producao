@@ -18,6 +18,8 @@ PY
 # pautas do PC vêm sem vídeo: reprovadas não são retomadas; as aprovadas entram na trava de assunto repetido
 $PY "$GITHUB_WORKSPACE/nuvem/ajustar_auditoria.py" "$BASE"
 rm -rf "$BASE"/producao/*/REVISAR_* 2>/dev/null
+# 21/12: o pedido "publicar agora" do botão do PC vem no Drive e dava horário errado (09h52) ao vídeo da nuvem
+rm -f dados/publicar_agora.json
 # vídeos que a própria nuvem já fez (com feito_fora.json) também entram na trava de assunto repetido
 rclone copy gdrive:TikTok_corinthians/nuvem_feitos "$BASE/producao" --include "*.json" --include "*.txt" 2>/dev/null
 $PY - <<'PY'
