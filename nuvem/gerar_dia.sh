@@ -6,7 +6,10 @@ PY=$BASE/venv/bin/python
 export PRODUZIR_PARA=$(date +%F)
 echo "dia de postagem: $PRODUZIR_PARA"
 $PY - <<'PY'
-import json; p='config.json'; c=json.load(open(p,encoding='utf-8')); c.setdefault('buffer',{})['ativo']=False
+import json, os; p='config.json'; c=json.load(open(p,encoding='utf-8')); c.setdefault('buffer',{})['ativo']=False
+# 24/12: só os horários que ainda faltam hoje (passo "Conferir"); a rodada reserva nunca refaz horário já agendado
+falta = [h for h in (os.environ.get('FALTA') or '').split(',') if h]
+if falta: c['horarios_nuvem'] = falta
 json.dump(c,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=2)
 print("horarios da nuvem:", ", ".join(c.get("horarios_nuvem") or []) or "NENHUM")
 PY

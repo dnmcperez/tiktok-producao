@@ -37,16 +37,21 @@ jobs:
       - name: Conferir se os vídeos de hoje já foram feitos
         id: ver
         run: |
-          META=$(rclone cat gdrive:TikTok_corinthians/automacao/config.json | python3 -c 'import json,sys; print(len(json.load(sys.stdin).get("horarios_nuvem") or []))')
-          FEITOS=$(rclone lsf "gdrive:TikTok_corinthians/nuvem_feitos/$(date +%F)" --dirs-only 2>/dev/null | wc -l)
-          echo "feitos hoje: $FEITOS de $META"
-          if [ "$FEITOS" -ge "$META" ]; then echo "pular=1" >> "$GITHUB_OUTPUT"; echo "nada a fazer"; fi
+          # 24/12: conta pelo Buffer (o que já foi agendado hoje, pela nuvem ou pelo PC); a rodada reserva só faz o que falta
+          mkdir -p /tmp/ver && rclone cat gdrive:TikTok_corinthians/automacao/config.json > /tmp/ver/config.json
+          rclone copy gdrive:TikTok_corinthians/nuvem_diario /tmp/ver/diario --include "$(date +%F)_*/buffer_enviados.json" 2>/dev/null
+          rclone copyto gdrive:TikTok_corinthians/automacao/dados/buffer_enviados.json /tmp/ver/pc/buffer_enviados.json 2>/dev/null
+          FALTA=$(python3 nuvem/faltando.py /tmp/ver/config.json /tmp/ver)
+          echo "horarios que faltam hoje: ${FALTA:-nenhum}"
+          echo "falta=$FALTA" >> "$GITHUB_OUTPUT"
+          if [ -z "$FALTA" ]; then echo "pular=1" >> "$GITHUB_OUTPUT"; echo "nada a fazer"; fi
       - name: Baixar código, dados e banco do Drive
         if: steps.ver.outputs.pular != '1'
         run: bash nuvem/baixar.sh
       - name: Gerar os vídeos de hoje
         if: steps.ver.outputs.pular != '1'
         env:
+          FALTA: ${{ steps.ver.outputs.falta }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: bash nuvem/gerar_dia.sh
