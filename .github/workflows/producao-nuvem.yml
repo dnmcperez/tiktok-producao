@@ -38,8 +38,14 @@ jobs:
         id: ver
         run: |
           # 24/12: conta pelo Buffer (o que já foi agendado hoje, pela nuvem ou pelo PC); a rodada reserva só faz o que falta
+          # 27/12: disparo avulso "dia=AAAA-MM-DD horas=06:00,09:00" (só por push) faz esses horários desse dia
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -q 'horas=' nuvem/disparar_dia.txt; then
+            export DIA=$(grep -o 'dia=[0-9-]*' nuvem/disparar_dia.txt | cut -d= -f2)
+            export HORAS=$(grep -o 'horas=[0-9:,]*' nuvem/disparar_dia.txt | cut -d= -f2)
+          fi
+          DIA=${DIA:-$(date +%F)}; export DIA; echo "dia=$DIA" >> "$GITHUB_OUTPUT"
           mkdir -p /tmp/ver && rclone cat gdrive:TikTok_corinthians/automacao/config.json > /tmp/ver/config.json
-          rclone copy gdrive:TikTok_corinthians/nuvem_diario /tmp/ver/diario --include "$(date +%F)_*/buffer_enviados.json" 2>/dev/null
+          rclone copy gdrive:TikTok_corinthians/nuvem_diario /tmp/ver/diario --include "${DIA}_*/buffer_enviados.json" 2>/dev/null
           rclone copyto gdrive:TikTok_corinthians/automacao/dados/buffer_enviados.json /tmp/ver/pc/buffer_enviados.json 2>/dev/null
           FALTA=$(python3 nuvem/faltando.py /tmp/ver/config.json /tmp/ver)
           echo "horarios que faltam hoje: ${FALTA:-nenhum}"
@@ -52,6 +58,7 @@ jobs:
         if: steps.ver.outputs.pular != '1'
         env:
           FALTA: ${{ steps.ver.outputs.falta }}
+          DIA: ${{ steps.ver.outputs.dia }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: bash nuvem/gerar_dia.sh
@@ -62,4 +69,6 @@ jobs:
         run: bash nuvem/buffer_dia.sh
       - name: Mandar resultado ao Drive
         if: always() && steps.ver.outputs.pular != '1'
+        env:
+          DIA: ${{ steps.ver.outputs.dia }}
         run: bash nuvem/subir_dia.sh

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Resultado ao Drive: vídeos e registro em nuvem_diario/<data>; pautas (json/txt + feito_fora.json) em nuvem_feitos,
 # que o PC puxa no começo de cada rodada (puxar_nuvem.ps1) para não repetir assunto.
-HOJE=$(date +%F)
+HOJE=${DIA:-$(date +%F)}
 D=gdrive:TikTok_corinthians/nuvem_diario/${HOJE}_$(date +%H%M)
 rclone copy "$BASE/automacao/dados/logs/nuvem_dia.txt" "$D"
 rclone copy "$BASE/automacao/dados/buffer_enviados.json" "$D"

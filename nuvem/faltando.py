@@ -11,15 +11,18 @@ import time
 from pathlib import Path
 
 cfg = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-hoje = time.strftime("%Y-%m-%d")
+import os
+# 27/12: dia/horas avulsos (ex.: o PC não fez os da manhã seguinte) vêm do disparo; sem eles, hoje e horarios_nuvem
+hoje = os.environ.get("DIA") or time.strftime("%Y-%m-%d")
 inicio = cfg.get("horarios_nuvem_inicio") or {}
-horarios = [h for h in cfg.get("horarios_nuvem") or [] if (inicio.get(h) or "0000") <= hoje]
+horas_avulsas = [h for h in (os.environ.get("HORAS") or "").split(",") if h]
+horarios = horas_avulsas or [h for h in cfg.get("horarios_nuvem") or [] if (inicio.get(h) or "0000") <= hoje]
 agendados = set()
 for f in Path(sys.argv[2]).glob("**/buffer_enviados*.json"):
     try:
         agendados |= set(json.loads(f.read_text(encoding="utf-8")))
     except Exception:
         pass
-dm = time.strftime("%d-%m")
+dm = hoje[8:10] + "-" + hoje[5:7]
 falta = [h for h in horarios if not any(k.startswith(f"{dm} {h.replace(':', 'h')}") for k in agendados)]
 print(",".join(falta))

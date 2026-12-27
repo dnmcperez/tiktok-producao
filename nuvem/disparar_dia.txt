@@ -1,1 +1,1 @@
-dia=2026-12-27 reserva=retentativa-19h
+dia=2026-12-28 horas=06:00,09:00,21:00

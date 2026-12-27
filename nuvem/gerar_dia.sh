@@ -3,7 +3,8 @@
 # O comum.py, no servidor, deixa só esses horários; o PC faz os outros. O Buffer entra no passo seguinte.
 cd "$BASE/automacao"
 PY=$BASE/venv/bin/python
-export PRODUZIR_PARA=$(date +%F)
+export PRODUZIR_PARA=${DIA:-$(date +%F)}
+DM=$(date -d "$PRODUZIR_PARA" +%d-%m)
 echo "dia de postagem: $PRODUZIR_PARA"
 $PY - <<'PY'
 import json, os; p='config.json'; c=json.load(open(p,encoding='utf-8')); c.setdefault('buffer',{})['ativo']=False
@@ -50,6 +51,6 @@ echo "contagem: voz $(grep -c '>> voz' dados/logs/nuvem_dia.txt) | edicao $(grep
 grep -a "conferência das regras falhou" dados/logs/nuvem_*.txt 2>/dev/null | head -2
 echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/nuvem_dia.txt
 $PY -u prontos.py >> dados/logs/nuvem_dia.txt 2>&1
-N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $(date +%d-%m) *.mp4" | wc -l)
-echo "videos de hoje em PRONTOS: $N"
+N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $DM *.mp4" | wc -l)
+echo "videos do dia em PRONTOS: $N"
 [ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; $PY "$GITHUB_WORKSPACE/nuvem/diagnostico.py" dados/logs/nuvem_dia.txt 45; exit 1; }
