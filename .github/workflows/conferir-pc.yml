@@ -1,0 +1,30 @@
+name: Conferir agendados do PC
+# Só leitura: diz quais horários de um dia já estão no Buffer pelo registro do PC no Drive (só horários, sem títulos).
+on:
+  push:
+    branches: [main]
+    paths: [nuvem/conferir_pc.txt]
+jobs:
+  conferir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          curl -s https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || sudo apt-get install -y rclone >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          DIA=$(grep -o 'dia=[0-9-]*' nuvem/conferir_pc.txt | cut -d= -f2)
+          rclone copyto gdrive:TikTok_corinthians/automacao/dados/buffer_enviados.json /tmp/pc.json
+          rclone lsl gdrive:TikTok_corinthians/automacao/dados/buffer_enviados.json | awk '{print "registro do PC atualizado em:", $2, substr($3,1,5)}'
+          python3 - "$DIA" <<'PY'
+          import json, sys
+          d = sys.argv[1]; dm = d[8:10] + "-" + d[5:7]
+          ks = json.load(open("/tmp/pc.json", encoding="utf-8"))
+          hs = sorted({k[6:11] for k in ks if k.startswith(dm + " ")})
+          print(f"horarios de {dm} no Buffer pelo PC:", ", ".join(hs) or "nenhum")
+          PY
