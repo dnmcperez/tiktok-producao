@@ -12,7 +12,17 @@ base, dia = Path(sys.argv[1]).resolve(), sys.argv[2]
 sys.path.insert(0, str(base))
 os.chdir(base)
 try:
-    import buffer_publicar as bp
+    import urllib.request
+    # 28/12: chamada direta (importar buffer_publicar puxava módulos que o python do runner não tem)
+    def gql(consulta, variaveis):
+        req = urllib.request.Request("https://api.buffer.com", method="POST",
+                                     data=json.dumps({"query": consulta, "variables": variaveis}).encode(),
+                                     headers={"Content-Type": "application/json", "User-Agent": "tiktok-producao/1.0",
+                                              "Authorization": "Bearer " + os.environ["BUFFER_TOKEN"]})
+        r = json.loads(urllib.request.urlopen(req, timeout=30).read())
+        if r.get("errors"):
+            raise RuntimeError("graphql")
+        return r["data"]
     cfg = json.loads((base / "config.json").read_text(encoding="utf-8"))
     b = cfg.get("buffer") or {}
     grade = cfg.get("horarios_sugeridos") or []
@@ -23,7 +33,7 @@ try:
     q = """query($o: OrganizationId!, $c: [ChannelId!]) { posts(first: 100, input: {organizationId: $o,
       filter: {channelIds: $c, status: [scheduled, sending, sent], dueAt: {start: "%s", end: "%s"}}}) {
       edges { node { dueAt status } } } }""" % (ini, fim)
-    dados = bp.gql(q, {"o": b["organization_id"], "c": [b["channel_id"]]})
+    dados = gql(q, {"o": b["organization_id"], "c": [b["channel_id"]]})
     ocupados = set()
     for e in dados["posts"]["edges"]:
         t = datetime.fromisoformat(e["node"]["dueAt"].replace("Z", "+00:00")).astimezone(sp)

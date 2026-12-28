@@ -1,1 +1,1 @@
-dia=2026-12-28 horas=todos
+dia=2026-12-28 horas=todos refeito=06h25

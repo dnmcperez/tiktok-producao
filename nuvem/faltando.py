@@ -33,8 +33,9 @@ no_buffer = set()
 if real.exists():
     txt = real.read_text(encoding="utf-8").strip()
     if txt == "ERRO" and horas_avulsas:
-        print("")  # cobrir horário do PC sem conferir o Buffer pode duplicar: não faz
-        sys.exit(0)
+        # sem conferir o Buffer, cobrir horário do PC pode duplicar: fica só com os horários da própria nuvem
+        lado = [h for h in cfg.get("horarios_nuvem") or [] if (inicio.get(h) or "0000") <= hoje]
+        horarios = [h for h in horarios if h in lado]
     no_buffer = {h for h in txt.split(",") if h and txt != "ERRO"}
 # só horários que ainda dá tempo de fazer (~50 min de produção + agendar)
 agora = time.strftime("%Y-%m-%d %H:%M")
