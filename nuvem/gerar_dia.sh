@@ -33,6 +33,19 @@ for q in Path(os.environ['BASE'], 'producao').glob('*/*/qualidade.json'):
         (p / 'feito_fora.json').write_text('{"onde": "pc"}', encoding='utf-8'); n += 1
 print(f"videos do PC na trava de assunto: {n}")
 PY
+# 27/12 (dono: nenhum horário sem vídeo): se nenhuma rodada de cobertura depois desta ainda alcança algum horário que falta,
+# é a última chance dele: o pipeline aceita a melhor pauta disponível (ULTIMA_CHANCE=1), sem repetir assunto do dia
+export ULTIMA_CHANCE=$($PY - <<'PY'
+import os, time
+dia, falta = os.environ.get("PRODUZIR_PARA", ""), [h for h in (os.environ.get("FALTA") or "").split(",") if h]
+rodadas = [5*60+25, 8*60+7, 11*60+7, 14*60+7, 17*60+7]  # coberturas do dia (horário de São Paulo)
+agora = int(time.strftime("%H")) * 60 + int(time.strftime("%M"))
+ultima = dia == time.strftime("%Y-%m-%d") and any(
+    not [r for r in rodadas if r > agora + 30 and r <= int(h[:2]) * 60 + int(h[3:5]) - 50] for h in falta)
+print(1 if ultima else 0)
+PY
+)
+echo "ultima chance: $ULTIMA_CHANCE"
 inicio=$(date +%s)
 mkdir -p dados/logs
 $PY -u pipeline.py > dados/logs/nuvem_dia.txt 2>&1 &
