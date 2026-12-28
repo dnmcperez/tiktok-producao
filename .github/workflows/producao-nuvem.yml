@@ -43,7 +43,7 @@ jobs:
           # 27/12: disparo avulso "dia=AAAA-MM-DD horas=06:00,09:00" (só por push) faz esses horários desse dia
           if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -q 'horas=' nuvem/disparar_dia.txt; then
             export DIA=$(grep -o 'dia=[0-9-]*' nuvem/disparar_dia.txt | cut -d= -f2)
-            export HORAS=$(grep -o 'horas=[0-9:,]*' nuvem/disparar_dia.txt | cut -d= -f2)
+            export HORAS=$(grep -o 'horas=[a-z0-9:,]*' nuvem/disparar_dia.txt | cut -d= -f2)
           fi
           DIA=${DIA:-$(date +%F)}; export DIA; echo "dia=$DIA" >> "$GITHUB_OUTPUT"
           mkdir -p /tmp/ver && rclone cat gdrive:TikTok_corinthians/automacao/config.json > /tmp/ver/config.json
