@@ -44,6 +44,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -q 'horas=' nuvem/disparar_dia.txt; then
             export DIA=$(grep -o 'dia=[0-9-]*' nuvem/disparar_dia.txt | cut -d= -f2)
             export HORAS=$(grep -o 'horas=[a-z0-9:,]*' nuvem/disparar_dia.txt | cut -d= -f2)
+            grep -q 'forcar=1' nuvem/disparar_dia.txt && export FORCAR=1
           fi
           DIA=${DIA:-$(date +%F)}; export DIA; echo "dia=$DIA" >> "$GITHUB_OUTPUT"
           mkdir -p /tmp/ver && rclone cat gdrive:TikTok_corinthians/automacao/config.json > /tmp/ver/config.json

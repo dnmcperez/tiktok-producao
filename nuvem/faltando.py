@@ -45,6 +45,10 @@ def ainda_da(h):
     hh, mm = int(h[:2]), int(h[3:5])
     lim = hh * 60 + mm - 50
     return hoje == agora[:10] and int(agora[11:13]) * 60 + int(agora[14:16]) <= lim
+# 28/12: FORCAR=1 (só por disparo, para trocar um vídeo repetido) faz os horários pedidos mesmo ocupados no Buffer;
+# o buffer_publicar não agenda por cima (horário ocupado), e a troca no Buffer é feita à parte
+if os.environ.get("FORCAR") == "1" and horas_avulsas:
+    no_buffer, agendados = set(), set()
 falta = [h for h in horarios if h not in no_buffer and ainda_da(h)
          and not any(k.startswith(f"{dm} {h.replace(':', 'h')}") for k in agendados)]
 print(",".join(falta))
