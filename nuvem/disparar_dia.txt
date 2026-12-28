@@ -1,1 +1,1 @@
-dia=2026-12-28 horas=21:00 forcar=1 troca=bidon
+dia=2026-12-28 horas=todos reserva=11h
