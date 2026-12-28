@@ -16,6 +16,9 @@ import os
 hoje = os.environ.get("DIA") or time.strftime("%Y-%m-%d")
 inicio = cfg.get("horarios_nuvem_inicio") or {}
 horas_avulsas = [h for h in (os.environ.get("HORAS") or "").split(",") if h]
+# 27/12 (dono: nunca ficar sem publicar): "todos" = os 6 horários do dia; a nuvem faz qualquer um que não esteja no Buffer
+if horas_avulsas == ["todos"]:
+    horas_avulsas = list(cfg.get("horarios_sugeridos") or [])
 horarios = horas_avulsas or [h for h in cfg.get("horarios_nuvem") or [] if (inicio.get(h) or "0000") <= hoje]
 agendados = set()
 for f in Path(sys.argv[2]).glob("**/buffer_enviados*.json"):
@@ -24,5 +27,23 @@ for f in Path(sys.argv[2]).glob("**/buffer_enviados*.json"):
     except Exception:
         pass
 dm = hoje[8:10] + "-" + hoje[5:7]
-falta = [h for h in horarios if not any(k.startswith(f"{dm} {h.replace(':', 'h')}") for k in agendados)]
+# o que o Buffer mostra de verdade (buffer_agendados.py, arquivo buffer_real.txt); "ERRO" = não conferiu
+real = Path(sys.argv[2], "buffer_real.txt")
+no_buffer = set()
+if real.exists():
+    txt = real.read_text(encoding="utf-8").strip()
+    if txt == "ERRO" and horas_avulsas:
+        print("")  # cobrir horário do PC sem conferir o Buffer pode duplicar: não faz
+        sys.exit(0)
+    no_buffer = {h for h in txt.split(",") if h and txt != "ERRO"}
+# só horários que ainda dá tempo de fazer (~50 min de produção + agendar)
+agora = time.strftime("%Y-%m-%d %H:%M")
+def ainda_da(h):
+    if hoje > agora[:10]:
+        return True
+    hh, mm = int(h[:2]), int(h[3:5])
+    lim = hh * 60 + mm - 50
+    return hoje == agora[:10] and int(agora[11:13]) * 60 + int(agora[14:16]) <= lim
+falta = [h for h in horarios if h not in no_buffer and ainda_da(h)
+         and not any(k.startswith(f"{dm} {h.replace(':', 'h')}") for k in agendados)]
 print(",".join(falta))

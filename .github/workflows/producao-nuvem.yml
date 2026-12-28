@@ -36,6 +36,8 @@ jobs:
           rclone lsd gdrive:TikTok_corinthians >/dev/null && echo "Drive ok"
       - name: Conferir se os vídeos de hoje já foram feitos
         id: ver
+        env:
+          BUFFER_TOKEN: ${{ secrets.BUFFER_TOKEN }}
         run: |
           # 24/12: conta pelo Buffer (o que já foi agendado hoje, pela nuvem ou pelo PC); a rodada reserva só faz o que falta
           # 27/12: disparo avulso "dia=AAAA-MM-DD horas=06:00,09:00" (só por push) faz esses horários desse dia
@@ -47,6 +49,10 @@ jobs:
           mkdir -p /tmp/ver && rclone cat gdrive:TikTok_corinthians/automacao/config.json > /tmp/ver/config.json
           rclone copy gdrive:TikTok_corinthians/nuvem_diario /tmp/ver/diario --include "${DIA}_*/buffer_enviados.json" 2>/dev/null
           rclone copyto gdrive:TikTok_corinthians/automacao/dados/buffer_enviados.json /tmp/ver/pc/buffer_enviados.json 2>/dev/null
+          # 27/12: confere no próprio Buffer (o PC pode ter falhado em mandar ou o registro dele não ter chegado ao Drive)
+          mkdir -p /tmp/ver/auto && rclone copy gdrive:TikTok_corinthians/automacao /tmp/ver/auto --include "buffer_publicar.py" --include "config.json" --include "comum.py" 2>/dev/null
+          python3 nuvem/buffer_agendados.py /tmp/ver/auto "$DIA" > /tmp/ver/buffer_real.txt || echo ERRO > /tmp/ver/buffer_real.txt
+          echo "no Buffer em $DIA: $(cat /tmp/ver/buffer_real.txt)"
           FALTA=$(python3 nuvem/faltando.py /tmp/ver/config.json /tmp/ver)
           echo "horarios que faltam hoje: ${FALTA:-nenhum}"
           echo "falta=$FALTA" >> "$GITHUB_OUTPUT"
