@@ -46,26 +46,40 @@ print(1 if ultima else 0)
 PY
 )
 echo "ultima chance: $ULTIMA_CHANCE"
+REAL_ULTIMA=$ULTIMA_CHANCE
 inicio=$(date +%s)
 mkdir -p dados/logs
-$PY -u pipeline.py > dados/logs/nuvem_dia.txt 2>&1 &
-PID=$!
-ultima=""
+: > dados/logs/nuvem_dia.txt
 etapa(){ awk '
  /tentativa|conserto/ {e="roteiro"} /copywriter/ {e="titulo/gancho"} /checagem de fatos/ {e="checagem de fatos"}
  />> voz/ {e="voz"} />> edi/ {e="edicao"} />> controle/ {e="controle de qualidade"} /trocado/ {e="troca de cena"}
  /^===/ {e="nova pauta"} /PRONTO|REPROVADO/ {e="fim de um video"} /Traceback/ {e="ERRO"} /Not logged in|OAuth/ {e="ERRO login Claude"}
  END{print e}' dados/logs/nuvem_dia.txt; }
-while kill -0 $PID 2>/dev/null; do
-  e=$(etapa); if [ "$e" != "$ultima" ]; then echo "$(( ($(date +%s)-inicio)/60 )) min: $e"; ultima="$e"; fi; sleep 20
-done
-echo "$(( ($(date +%s)-inicio)/60 )) min: $(etapa)"
+rodar(){
+  $PY -u pipeline.py >> dados/logs/nuvem_dia.txt 2>&1 &
+  PID=$!
+  ultima=""
+  while kill -0 $PID 2>/dev/null; do
+    e=$(etapa); if [ "$e" != "$ultima" ]; then echo "$(( ($(date +%s)-inicio)/60 )) min: $e"; ultima="$e"; fi; sleep 20
+  done
+  echo "$(( ($(date +%s)-inicio)/60 )) min: $(etapa)"
+  $PY -u prontos.py >> dados/logs/nuvem_dia.txt 2>&1
+  N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $DM *.mp4" | wc -l)
+}
+rodar
+NFALTA=$(echo "$FALTA" | tr ',' '\n' | grep -c .)
+# 29/12 (dono: nenhum horário sem vídeo, sem erro toda hora): se a 1ª passada não fez todos os horários de HOJE porque as
+# pautas caíram na trava de 24 h, faz na hora uma 2ª passada com ULTIMA_CHANCE=1 (melhor pauta disponível sem repetir o
+# assunto do mesmo dia; por último, história do Timão). A 1ª passada continua com prioridade para pauta inédita.
+if [ "$N" -lt "${NFALTA:-0}" ] && [ "$ULTIMA_CHANCE" != "1" ] && [ "$PRODUZIR_PARA" = "$(date +%F)" ]; then
+  echo "2a passada (melhor pauta disponivel): feitos $N de $NFALTA"
+  export ULTIMA_CHANCE=1
+  rodar
+fi
 echo "contagem: voz $(grep -c '>> voz' dados/logs/nuvem_dia.txt) | edicao $(grep -c '>> edi' dados/logs/nuvem_dia.txt) | prontos $(grep -c 'PRONTO' dados/logs/nuvem_dia.txt)"
 grep -a "conferência das regras falhou" dados/logs/nuvem_*.txt 2>/dev/null | head -2
 echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/nuvem_dia.txt
-$PY -u prontos.py >> dados/logs/nuvem_dia.txt 2>&1
-N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $DM *.mp4" | wc -l)
 echo "videos do dia em PRONTOS: $N"
 # 29/12: sem vídeo e com outra cobertura ainda a tempo, não é falha (sem e-mail ao dono); na última chance, é erro
 [ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; $PY "$GITHUB_WORKSPACE/nuvem/diagnostico.py" dados/logs/nuvem_dia.txt 45;
-  [ "$ULTIMA_CHANCE" = "1" ] && exit 1; echo "a proxima cobertura tenta de novo"; exit 78; }
+  [ "$REAL_ULTIMA" = "1" ] && exit 1; echo "a proxima cobertura tenta de novo"; exit 78; }
