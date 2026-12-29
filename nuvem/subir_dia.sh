@@ -13,6 +13,8 @@ for d in $(printf '%s\n' "$HOJE" "$(date +%F)" | sort -u); do
   for p in "$BASE"/producao/$d/*/; do
     [ -f "$p/video_final.mp4" ] || continue
     case "$(basename "$p")" in REVISAR_*|_*) continue;; esac
+    # 29/12: vídeo reprovado no controle (ex.: narração cortada) não virou vídeo: não pode travar o assunto
+    grep -qE '"status": *"(OK|ATENCAO)"' "$p/qualidade.json" 2>/dev/null || continue
     printf '{"onde": "nuvem"}' > "$p/feito_fora.json"
     rclone copy "$p" "gdrive:TikTok_corinthians/nuvem_feitos/$d/$(basename "$p")" --include "*.json" --include "*.txt"
   done
