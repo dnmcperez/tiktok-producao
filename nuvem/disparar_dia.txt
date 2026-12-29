@@ -1,1 +1,1 @@
-dia=2026-12-29 horas=todos reserva=18h
+dia=2026-12-30 horas=06:00,09:00,21:00 noite=1
