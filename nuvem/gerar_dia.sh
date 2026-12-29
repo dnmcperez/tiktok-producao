@@ -66,4 +66,6 @@ echo "producao: $(( $(date +%s) - inicio )) s" | tee -a dados/logs/nuvem_dia.txt
 $PY -u prontos.py >> dados/logs/nuvem_dia.txt 2>&1
 N=$(find "$BASE/PRONTOS PARA PUBLICAR" -maxdepth 1 -name "* - $DM *.mp4" | wc -l)
 echo "videos do dia em PRONTOS: $N"
-[ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; $PY "$GITHUB_WORKSPACE/nuvem/diagnostico.py" dados/logs/nuvem_dia.txt 45; exit 1; }
+# 29/12: sem vídeo e com outra cobertura ainda a tempo, não é falha (sem e-mail ao dono); na última chance, é erro
+[ "$N" -gt 0 ] || { echo "NENHUM VIDEO PRONTO"; $PY "$GITHUB_WORKSPACE/nuvem/diagnostico.py" dados/logs/nuvem_dia.txt 45;
+  [ "$ULTIMA_CHANCE" = "1" ] && exit 1; echo "a proxima cobertura tenta de novo"; exit 78; }

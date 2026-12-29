@@ -68,9 +68,14 @@ jobs:
           DIA: ${{ steps.ver.outputs.dia }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: bash nuvem/gerar_dia.sh
+        id: gerar
+        run: |
+          # 29/12: código 78 = nenhum vídeo, mas outra cobertura ainda chega a tempo (não manda e-mail de falha)
+          set +e; bash nuvem/gerar_dia.sh; rc=$?
+          if [ $rc -eq 78 ]; then echo "nada=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit $rc
       - name: Agendar no Buffer
-        if: steps.ver.outputs.pular != '1'
+        if: steps.ver.outputs.pular != '1' && steps.gerar.outputs.nada != '1'
         env:
           BUFFER_TOKEN: ${{ secrets.BUFFER_TOKEN }}
         run: bash nuvem/buffer_dia.sh
