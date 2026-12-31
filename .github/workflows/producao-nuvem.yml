@@ -8,6 +8,12 @@ on:
     - cron: "55 8 * * *"
     - cron: "40 9 * * *"
   workflow_dispatch:
+    # 31/12: disparo sem push na main (as rotinas chamam a API do GitHub): mesmo texto do disparar_dia.txt
+    inputs:
+      disparo:
+        description: "dia=AAAA-MM-DD horas=todos|06:00,09:00 [forcar=1]"
+        required: false
+        default: ""
   # disparo confiável (21/12: o agendado do GitHub chegou 9 h atrasado): uma tarefa diária grava a data em nuvem/disparar_dia.txt
   push:
     branches: [main]
@@ -38,13 +44,17 @@ jobs:
         id: ver
         env:
           BUFFER_TOKEN: ${{ secrets.BUFFER_TOKEN }}
+          DISPARO: ${{ inputs.disparo }}
         run: |
           # 24/12: conta pelo Buffer (o que já foi agendado hoje, pela nuvem ou pelo PC); a rodada reserva só faz o que falta
           # 27/12: disparo avulso "dia=AAAA-MM-DD horas=06:00,09:00" (só por push) faz esses horários desse dia
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -q 'horas=' nuvem/disparar_dia.txt; then
-            export DIA=$(grep -o 'dia=[0-9-]*' nuvem/disparar_dia.txt | cut -d= -f2)
-            export HORAS=$(grep -o 'horas=[a-z0-9:,]*' nuvem/disparar_dia.txt | cut -d= -f2)
-            grep -q 'forcar=1' nuvem/disparar_dia.txt && export FORCAR=1
+          TXT=""
+          [ "$GITHUB_EVENT_NAME" = "push" ] && TXT=$(cat nuvem/disparar_dia.txt)
+          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && TXT="$DISPARO"
+          if echo "$TXT" | grep -q 'horas='; then
+            export DIA=$(echo "$TXT" | grep -o 'dia=[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' | head -1 | cut -d= -f2)
+            export HORAS=$(echo "$TXT" | grep -o 'horas=[a-z0-9:,]*' | head -1 | cut -d= -f2)
+            echo "$TXT" | grep -q 'forcar=1' && export FORCAR=1
           fi
           DIA=${DIA:-$(date +%F)}; export DIA; echo "dia=$DIA" >> "$GITHUB_OUTPUT"
           mkdir -p /tmp/ver && rclone cat gdrive:TikTok_corinthians/automacao/config.json > /tmp/ver/config.json
