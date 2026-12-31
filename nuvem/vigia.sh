@@ -9,7 +9,7 @@ st=$(echo "$J" | python3 -c 'import json,sys;r=json.load(sys.stdin)["workflow_ru
 idade=$(python3 -c "import datetime as d,sys;t=d.datetime.fromisoformat(sys.argv[1].replace('Z','+00:00'));print(int((d.datetime.now(d.timezone.utc)-t).total_seconds()//60))" "$(echo "$st" | awk '{print $NF}')")
 hora=$(TZ=America/Sao_Paulo date +%H)
 if [ "$idade" -gt 190 ] && [ "$hora" -ge 6 ] && [ "$hora" -le 19 ]; then echo "ATENCAO sem rodada da nuvem ha $idade min (disparo pode ter sido bloqueado)"; fi
-case "$st" in queued*|in_progress*) echo "OK (rodada $id em andamento)"; exit 0;; esac
+case "$st" in queued*|in_progress*|pending*|waiting*|requested*) echo "OK (rodada $id em andamento)"; exit 0;; esac
 job=$(curl -s "https://api.github.com/repos/$R/actions/runs/$id/jobs" | python3 -c 'import json,sys;print(json.load(sys.stdin)["jobs"][0]["id"])')
 L=$(gh api "repos/$R/actions/jobs/$job/logs" 2>/dev/null | grep -a "no Buffer em\|faltam hoje\|nada a fazer\|2a passada\|contagem\|Buffer:\|NENHUM\|proxima cobertura\|##\[error\]" | grep -v '36;1m' | cut -c30-)
 falta=$(echo "$L" | sed -n 's/^horarios que faltam hoje: //p' | head -1)
