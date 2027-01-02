@@ -38,7 +38,7 @@ PY
 export ULTIMA_CHANCE=$($PY - <<'PY'
 import os, time
 dia, falta = os.environ.get("PRODUZIR_PARA", ""), [h for h in (os.environ.get("FALTA") or "").split(",") if h]
-rodadas = [5*60+25, 8*60+7, 11*60+7, 14*60+7, 17*60+7, 18*60+7]  # coberturas do dia (horário de São Paulo)
+rodadas = [6*60+11, 9*60+11, 12*60+11, 15*60+11, 18*60+11]  # 02/01: disparos da vigia (06h10...18h10, SP); o cron do GitHub não é confiável
 agora = int(time.strftime("%H")) * 60 + int(time.strftime("%M"))
 ultima = dia == time.strftime("%Y-%m-%d") and any(
     not [r for r in rodadas if r > agora + 30 and r <= int(h[:2]) * 60 + int(h[3:5]) - 50] for h in falta)
