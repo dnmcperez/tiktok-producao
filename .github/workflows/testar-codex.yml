@@ -1,0 +1,46 @@
+name: Testar Codex da nuvem
+# 02/01/2027: confere se o login do Codex da nuvem (criptografado no Drive, chave CODEX_CHAVE) abre e responde.
+# Log público mostra só ok/falhou; o resultado vai ao Drive (teste_nuvem/codex_teste.txt). Disparo: mudar nuvem/testar_codex.txt.
+on:
+  push:
+    branches: [main]
+    paths: [nuvem/testar_codex.txt]
+  workflow_dispatch:
+concurrency: tiktok
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null 2>&1 || true
+          sudo npm install -g @openai/codex --silent
+          python3 -m pip install -q cryptography
+      - name: Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf && chmod 600 ~/.config/rclone/rclone.conf
+      - name: Abrir login
+        env:
+          CODEX_CHAVE: ${{ secrets.CODEX_CHAVE }}
+        run: python3 nuvem/codex_login.py abrir | tee /tmp/r.txt
+      - name: Pedir resposta
+        run: |
+          cd "$(mktemp -d)"
+          if timeout 300 codex exec --skip-git-repo-check --sandbox read-only --color never -o resp.txt "Responda somente com o JSON {\"ok\": true}" >/dev/null 2>&1 && grep -q '"ok"' resp.txt; then
+            echo "teste: ok" | tee -a /tmp/r.txt
+          else
+            echo "teste: falhou" | tee -a /tmp/r.txt
+          fi
+      - name: Guardar login e resultado
+        if: always()
+        env:
+          CODEX_CHAVE: ${{ secrets.CODEX_CHAVE }}
+        run: |
+          python3 nuvem/codex_login.py fechar | tee -a /tmp/r.txt || true
+          date -u >> /tmp/r.txt
+          rclone copyto /tmp/r.txt gdrive:TikTok_corinthians/teste_nuvem/codex_teste.txt || true
